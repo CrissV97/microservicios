@@ -1,0 +1,12 @@
+const express=require('express'),Database=require('better-sqlite3'),fs=require('fs');
+fs.mkdirSync('/data',{recursive:true});
+const db=new Database('/data/products.db');
+db.exec('CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,price REAL,description TEXT,stock INTEGER)');
+const app=express();app.use(express.json());
+app.get('/health',(q,s)=>s.json({service:'products-api',status:'ok'}));
+app.post('/products',(q,s)=>{const {name,price,description='',stock=0}=q.body;if(!name||price===undefined)return s.status(400).json({error:'Datos requeridos'});const x=db.prepare('INSERT INTO products(name,price,description,stock) VALUES(?,?,?,?)').run(name,price,description,stock);s.status(201).json({id:Number(x.lastInsertRowid),...q.body});});
+app.get('/products',(q,s)=>s.json(db.prepare('SELECT * FROM products ORDER BY id').all()));
+app.get('/products/:id',(q,s)=>{const x=db.prepare('SELECT * FROM products WHERE id=?').get(q.params.id);if(!x)return s.status(404).json({error:'No encontrado'});s.json(x);});
+app.put('/products/:id',(q,s)=>{const {name,price,description='',stock=0}=q.body;const x=db.prepare('UPDATE products SET name=?,price=?,description=?,stock=? WHERE id=?').run(name,price,description,stock,q.params.id);if(!x.changes)return s.status(404).json({error:'No encontrado'});s.json(db.prepare('SELECT * FROM products WHERE id=?').get(q.params.id));});
+app.delete('/products/:id',(q,s)=>{const x=db.prepare('DELETE FROM products WHERE id=?').run(q.params.id);if(!x.changes)return s.status(404).json({error:'No encontrado'});s.json({message:'Producto eliminado'});});
+app.listen(8003,'0.0.0.0',()=>console.log('Products API en 8003'));
