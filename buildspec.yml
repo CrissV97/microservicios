@@ -1,0 +1,40 @@
+
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - echo Iniciando autenticacion con Amazon ECR
+      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+
+  build:
+    commands:
+      - echo Construyendo Users API
+      - docker build -t users-api:latest ./users-api
+      - docker tag users-api:latest $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/users-api:latest
+      - echo Construyendo Auth API
+      - docker build -t auth-api:latest ./auth-api
+      - docker tag auth-api:latest $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/auth-api:latest
+      - echo Construyendo Orders API
+      - docker build -t orders-api:latest ./orders-api
+      - docker tag orders-api:latest $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/orders-api:latest
+      - echo Construyendo Products API
+      - docker build -t products-api:latest ./products-api
+      - docker tag products-api:latest $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/products-api:latest
+
+  post_build:
+    commands:
+      - echo Publicando Users API
+      - docker push $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/users-api:latest
+      - echo Publicando Auth API
+      - docker push $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/auth-api:latest
+      - echo Publicando Orders API
+      - docker push $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/orders-api:latest
+      - echo Publicando Products API
+      - docker push $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/products-api:latest
+      - echo Publicacion completada
+
+artifacts:
+  files:
+    - '**/*'
